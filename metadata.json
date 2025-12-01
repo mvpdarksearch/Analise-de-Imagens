@@ -1,0 +1,5 @@
+{
+  "name": "AI Detector Pro",
+  "description": "Uma ferramenta avançada para identificar se imagens foram geradas por Inteligência Artificial utilizando o modelo Gemini.",
+  "requestFramePermissions": []
+}
