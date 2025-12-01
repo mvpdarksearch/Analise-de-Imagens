@@ -40,11 +40,28 @@ const analysisSchema: Schema = {
   required: ["isAi", "confidence", "verdict", "reasoning", "indicators"]
 };
 
+// Function to retrieve API Key safely for both local and production (Netlify) environments
+const getApiKey = (): string | undefined => {
+  // 1. Try Vite environment variable (Netlify sets this if prefixed with VITE_)
+  // @ts-ignore
+  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_KEY) {
+    // @ts-ignore
+    return import.meta.env.VITE_API_KEY;
+  }
+  
+  // 2. Try standard process.env (Node.js or other bundlers)
+  if (typeof process !== 'undefined' && process.env?.API_KEY) {
+    return process.env.API_KEY;
+  }
+
+  return undefined;
+};
+
 export const analyzeImage = async (base64Image: string, mimeType: string = "image/jpeg"): Promise<AnalysisResult> => {
-  const apiKey = process.env.API_KEY;
+  const apiKey = getApiKey();
 
   if (!apiKey) {
-    throw new Error("API Key is missing. Please ensure process.env.API_KEY is configured.");
+    throw new Error("API Key não encontrada. Verifique se VITE_API_KEY está configurada no Netlify.");
   }
 
   const ai = new GoogleGenAI({ apiKey });
