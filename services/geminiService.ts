@@ -40,20 +40,37 @@ const analysisSchema: Schema = {
   required: ["isAi", "confidence", "verdict", "reasoning", "indicators"]
 };
 
-// Function to retrieve API Key safely for both local and production (Netlify) environments
+// Robust API Key retrieval with Debugging
 const getApiKey = (): string | undefined => {
-  // 1. Try Vite environment variable (Netlify sets this if prefixed with VITE_)
+  let key: string | undefined = undefined;
+
+  // 1. Try Vite standard (Netlify/Vite)
   // @ts-ignore
-  if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_KEY) {
+  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_KEY) {
     // @ts-ignore
-    return import.meta.env.VITE_API_KEY;
+    key = import.meta.env.VITE_API_KEY;
+    console.log("API Key found via import.meta.env.VITE_API_KEY");
   }
   
-  // 2. Try standard process.env (Node.js or other bundlers)
-  if (typeof process !== 'undefined' && process.env?.API_KEY) {
-    return process.env.API_KEY;
+  // 2. Try Node process.env (Fallback/Polyfill)
+  if (!key && typeof process !== 'undefined' && process.env) {
+    if (process.env.VITE_API_KEY) {
+      key = process.env.VITE_API_KEY;
+      console.log("API Key found via process.env.VITE_API_KEY");
+    } else if (process.env.API_KEY) {
+      key = process.env.API_KEY;
+      console.log("API Key found via process.env.API_KEY");
+    } else if (process.env.REACT_APP_API_KEY) {
+      key = process.env.REACT_APP_API_KEY;
+      console.log("API Key found via process.env.REACT_APP_API_KEY");
+    }
   }
 
+  if (key) {
+    return key.trim();
+  }
+  
+  console.error("API Key NOT found. Checked: VITE_API_KEY, API_KEY, REACT_APP_API_KEY.");
   return undefined;
 };
 
@@ -61,7 +78,7 @@ export const analyzeImage = async (base64Image: string, mimeType: string = "imag
   const apiKey = getApiKey();
 
   if (!apiKey) {
-    throw new Error("API Key não encontrada. Verifique se VITE_API_KEY está configurada no Netlify.");
+    throw new Error("API Key não encontrada. Se você acabou de configurar no Netlify, vá em Deploys > Trigger deploy > Clear cache and deploy site.");
   }
 
   const ai = new GoogleGenAI({ apiKey });
@@ -113,8 +130,8 @@ export const analyzeImage = async (base64Image: string, mimeType: string = "imag
     if (error.message && error.message.includes("400")) {
       throw new Error("Erro na requisição (400). A imagem pode estar corrompida ou formato inválido.");
     }
-    if (error.message && error.message.includes("403")) {
-      throw new Error("Erro de permissão (403). Verifique se sua API Key é válida.");
+    if (error.message && (error.message.includes("403") || error.message.includes("API key"))) {
+      throw new Error("Erro de permissão (403). Sua chave de API é inválida ou expirou.");
     }
     throw new Error(error.message || "Falha ao processar a resposta da IA");
   }
