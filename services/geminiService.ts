@@ -11,28 +11,6 @@ const cleanJSON = (text: string) => {
   return text.replace(/```json\n?|\n?```/g, "").trim();
 };
 
-// Robust API Key retrieval
-const getApiKey = (): string | undefined => {
-  // 1. Try Vite standard (import.meta.env.VITE_API_KEY) - Essential for Netlify/Vite
-  try {
-    // @ts-ignore
-    if (import.meta.env?.VITE_API_KEY) return import.meta.env.VITE_API_KEY;
-  } catch (e) {}
-
-  // 2. Try standard process.env (Node/Webpack/standard environments)
-  try {
-    if (process.env.API_KEY) return process.env.API_KEY;
-  } catch (e) {}
-
-  // 3. Try generic import.meta.env.API_KEY just in case
-  try {
-    // @ts-ignore
-    if (import.meta.env?.API_KEY) return import.meta.env.API_KEY;
-  } catch (e) {}
-
-  return undefined;
-};
-
 // Define the response schema
 const analysisSchema: Schema = {
   type: Type.OBJECT,
@@ -63,12 +41,10 @@ const analysisSchema: Schema = {
 };
 
 export const analyzeImage = async (base64Image: string, mimeType: string = "image/jpeg"): Promise<AnalysisResult> => {
-  const apiKey = getApiKey();
+  const apiKey = process.env.API_KEY;
 
   if (!apiKey) {
-    throw new Error(
-      "Configuração da API Key ausente. No Netlify, adicione uma variável de ambiente chamada 'VITE_API_KEY' com sua chave."
-    );
+    throw new Error("API Key is missing. Please ensure process.env.API_KEY is configured.");
   }
 
   const ai = new GoogleGenAI({ apiKey });
